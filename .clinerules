@@ -1,0 +1,49 @@
+Estou trabalhando na implementação de uma API (JIMI API - https://tracksolidprodocs.jimicloud.com/integration/integration.html).
+
+Preciso de uma interface para testes. Vou começar como o método 'Get Access Token'.
+
+Preciso criar uma interface ./templates/index.html, com um formulário para preencher os parâmetros da requisição (Request).
+Esse formulário vai enviar os valores de todos os parâmetros, exceto o parâmetro 'sign', para para um método ./modules/sign_top_request.py, que vai calcular o 'sign' e retornar esse valor calculado para preencher o campo correspondente. Já fiz o código do arquivo './modules/sign_top_request.py', que, inicialmente, não deverá ser alterado.
+Deverá existir um arquivo ./main, que vai chamar o ./templates/index.html. 
+Caso necessário, você pode criar outros arquivos ou pastas que julgar necessário
+
+
+A página index.html precisa de um Título H1: 'Get Access Token'.
+Depois do título, devará existir um campo 'BASE URL', com valor editável, default = 'http://open.10000track.com/route/rest'
+
+Terá, ainda, uma tabela com o nome do parâmetro, os parâmetros em valor bruto, isto é, aqueles que não foram preparados para o Request, e outra coluna com os valores preparados para o request, incluindo o 'sign'. Abaixo, o nome das colunas da tabela.
+- Parâmetro; Valor Bruto; Valor no Request
+
+Depois da tabela, terá um botão que vai enviar os valores brutos do formulário para o sign_top_request.py, que vai tratálo e retornar os valores para realizar o Request. Esses valores, deverão ser exibidos na coluna Valor no Request, na respectiva linha.
+Quero, ainda, que você sugira as alterações no arquivo sign_top_request.py, para que ele possa receber os valores do formulário e carregue os mesmos no JASON 'example_params', já existente no arquivo. 
+
+Por enquanto, são essas as instruções. Depois envio outras. 
+Abaixo, seguem as estruturas do request, response e error.
+
+POST REQUEST
+example body params:
+
+{
+    'app_key': '8fb345b8693ccd00d5bffb847e8118fe339a22a4105b6558',
+    'expires_in': '7200',
+    'format': 'json',
+    'method': 'jimi.oauth.token.get',
+    'sign_method': 'md5',
+    'timestamp': '2025-08-06 22:35:20',
+    'user_id': 'dwith@dwith.com.br',
+    'user_pwd_md5': '46cc468df60c961d8da2326337c7aa58',
+    'v': '1.0'
+	'sign': '2690B17016C4CD6222D7A41C64C74940'
+}
+
+RESPONSE
+return example：
+
+{ "code": 0, "message": "success", "result": { "appKey": "8FB345B8693CCD003CC2DAB61EC8791D", "account": "jimitest", "accessToken": "7da3330ec28e3996b6ef4a7e3390ba71", "expiresIn": 60
+"refreshToken": "7da3330ec28e3996b6ef4a7e3390ba71", "time": "2017-06-15 10:00:00"
+}
+}
+
+Return error example：
+{"code":xxx,"message":"Incorrect user name or password"}
+

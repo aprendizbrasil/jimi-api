@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JIMI API - Get Access Token</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        h1 { color: #333; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"] { width: 400px; padding: 8px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 4px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        button { padding: 10px 20px; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; margin-top: 20px; }
+        button:hover { background-color: #0056b3; }
+    </style>
+</head>
+<body>
+    <h1>Get Access Token</h1>
+
+    <table style="width: 100%;"> 
+        <tr>
+            <td style="width: 20%;">
+                <div>
+                    <label for="base_url">BASE URL:</label>
+                    <input type="text" id="base_url" value="https://us-open.tracksolidpro.com/v1/oauth/getAccessToken">
+                </div>    
+            </td>
+            <td style="width: 20%;">
+                <div style="margin-top: 10px;">
+                    <label for="app_secret_input">APP_SECRET:</label>
+                    <input type="text" id="app_secret_input" value="{{ settings.app_secret_input | default('') }}">
+                    <label for="user_pwd_md5_case_toggle" style="display: inline-block; margin-left: 15px;">M:</label>
+                    <input type="checkbox" id="user_pwd_md5_case_toggle" style="vertical-align: middle;">
+                </div>
+            </td>
+            <td style="width: 60%;"></td>
+        </tr>
+
+    </table>
+
+
+
+    <table>
+        <thead>
+            <tr>
+                <th>Parâmetro</th>
+                <th>Valor Bruto</th>
+                <th>Valor no Request</th>
+            </tr>
+        </thead>
+        <tbody id="params_table_body">
+            <!-- Os parâmetros serão preenchidos via JavaScript -->
+            <tr >
+                <td>app_key</td>
+                <td><input type="text" name="app_key" value="{{ settings.app_key | default('') }}"></td>
+                <td id="req_app_key"></td>
+            </tr>
+            <tr>
+                <td>expires_in</td>
+                <td><input type="text" name="expires_in" value="7200"></td>
+                <td id="req_expires_in"></td>
+            </tr>
+            <tr>
+                <td>format</td>
+                <td><input type="text" name="format" value="json"></td>
+                <td id="req_format"></td>
+            </tr>
+            <tr>
+                <td>method</td>
+                <td><input type="text" name="method" value="jimi.oauth.token.get"></td>
+                <td id="req_method"></td>
+            </tr>
+            <tr>
+                <td>sign_method</td>
+                <td><input type="text" name="sign_method" value="md5"></td>
+                <td id="req_sign_method"></td>
+            </tr>
+            <tr>
+                <td>timestamp</td>
+                <td><input type="text" name="timestamp" value="2025-08-06 22:35:20"></td>
+                <td id="req_timestamp"></td>
+            </tr>
+            <tr>
+                <td>user_id</td>
+                <td><input type="text" name="user_id" value="{{ settings.user_id | default('') }}"></td>
+                <td id="req_user_id"></td>
+            </tr>
+            <tr>
+                <td>user_pwd_md5</td>
+                <td><input type="text" name="user_pwd_md5" value="{{ settings.user_pwd_md5 | default('') }}"></td>
+                <td id="req_user_pwd_md5"></td>
+            </tr>
+            <tr>
+                <td>v</td>
+                <td><input type="text" name="v" value="1.0"></td>
+                <td id="req_v"></td>
+            </tr>
+            <tr>
+                <td>sign</td>
+                <td><input type="text" name="sign" value="" disabled></td>
+                <td id="req_sign"></td>
+            </tr>
+            <tr>
+                <td>query_string</td>
+                <td><input type="text" name="query_string" value="" disabled></td>
+                <td id="req_query_string"></td>
+            </tr>
+            <tr>
+                <td>string_to_sign (debug)</td>
+                <td><input type="text" name="string_to_sign" value="" disabled></td>
+                <td id="req_string_to_sign"></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <button id="calculate_sign_btn">Calcular Sign</button>
+    <button id="send_request_btn" style="margin-left: 10px;">Enviar Requisição</button>
+
+    <h2>Resposta da API:</h2>
+    <pre><code id="api_response" style="background-color: #f8f8f8; padding: 10px; border: 1px solid #ddd; display: block; white-space: pre-wrap; word-break: break-all;"></code></pre>
+
+    <h2>Comando cURL:</h2>
+    <pre><code id="curl_command_display" style="background-color: #f8f8f8; padding: 10px; border: 1px solid #ddd; display: block; white-space: pre-wrap; word-break: break-all;"></code></pre>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Event listener para o botão "Calcular Sign"
+            document.getElementById('calculate_sign_btn').addEventListener('click', async () => {
+                console.log('Botão "Calcular Sign" clicado!');
+                const params = {};
+                document.querySelectorAll('#params_table_body input[type="text"]').forEach(input => {
+                    if (input.name !== 'sign') {
+                        params[input.name] = input.value;
+                    }
+                });
+
+                const userPwdMd5CaseToggle = document.getElementById('user_pwd_md5_case_toggle').checked;
+                const appSecret = document.getElementById('app_secret_input').value;
+                console.log('user_pwd_md5_case_toggle:', userPwdMd5CaseToggle);
+                console.log('APP_SECRET:', appSecret);
+
+                console.log('Enviando requisição com parâmetros para cálculo de sign:', params);
+
+                try {
+                    const response = await fetch('/calculate_sign', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ ...params, user_pwd_md5_case_toggle: userPwdMd5CaseToggle, app_secret: appSecret })
+                    });
+
+                    const result = await response.json();
+
+                    if (response.ok) {
+                        for (const key in result.prepared_params) {
+                            const cell = document.getElementById(`req_${key}`);
+                            if (cell) {
+                                cell.textContent = result.prepared_params[key];
+                            }
+                        }
+                        // Adiciona a query_string na célula correspondente
+                        const queryStringCell = document.getElementById('req_query_string');
+                        if (queryStringCell) {
+                            queryStringCell.textContent = result.prepared_params['query_string'];
+                        }
+                    } else {
+                        alert(`Erro ao calcular sign: ${result.message || 'Erro desconhecido'}`);
+                    }
+                } catch (error) {
+                    console.error('Erro na requisição de cálculo de sign:', error);
+                    alert('Erro ao conectar com o servidor para calcular o sign.');
+                }
+            });
+
+            // Event listener para o botão "Enviar Requisição"
+            document.getElementById('send_request_btn').addEventListener('click', async () => {
+                console.log('Botão "Enviar Requisição" clicado!');
+                const base_url = document.getElementById('base_url').value;
+                const prepared_params = {};
+
+                // Coleta os valores da coluna "Valor no Request"
+                document.querySelectorAll('#params_table_body tr').forEach(row => {
+                    const paramName = row.cells[0].textContent.trim();
+                    const reqValue = row.cells[2].textContent.trim();
+                    // Exclui 'query_string' dos parâmetros a serem enviados para a API
+                    if (paramName && reqValue && paramName !== 'query_string') {
+                        prepared_params[paramName] = reqValue;
+                    }
+                });
+
+                console.log('Enviando requisição para a API com:', { base_url, params: prepared_params });
+
+                try {
+                    const response = await fetch('/send_api_request', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ base_url, params: prepared_params })
+                    });
+
+                    const result = await response.json();
+
+                    if (response.ok) {
+                        // Exibe a resposta da API
+                        document.getElementById('api_response').textContent = JSON.stringify(result.api_response, null, 2);
+                        
+                        // Exibe o comando curl
+                        const curlCommandDisplay = document.getElementById('curl_command_display');
+                        if (curlCommandDisplay && result.curl_command) {
+                            curlCommandDisplay.textContent = result.curl_command;
+                        } else if (curlCommandDisplay) {
+                            curlCommandDisplay.textContent = 'Comando cURL não disponível na resposta.';
+                        }
+                    } else {
+                        document.getElementById('api_response').textContent = `Erro: ${result.message || 'Erro desconhecido'}`;
+                        alert(`Erro ao enviar requisição para a API: ${result.message || 'Erro desconhecido'}`);
+                    }
+                } catch (error) {
+                    console.error('Erro na requisição de envio para a API:', error);
+                    document.getElementById('api_response').textContent = `Erro ao conectar com o servidor: ${error.message}`;
+                    alert('Erro ao conectar com o servidor para enviar a requisição.');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

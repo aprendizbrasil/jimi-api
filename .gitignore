@@ -1,0 +1,11 @@
+# Settings
+settings.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# VSCode
+.vscode/
